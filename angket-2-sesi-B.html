@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Angket Sejarah Lokal Tulungagung</title>
+<style>
+#angket{--bg:#f6f3ec;--card:#fff;--ink:#24201b;--mute:#6b635a;--acc:#8a3b1e;--line:#ddd5c8;max-width:760px;margin:0 auto;padding:16px;font:16px/1.55 system-ui,sans-serif;color:var(--ink)}
+body{margin:0;background:#f6f3ec}
+#angket *{box-sizing:border-box}
+#angket h1{font:700 1.45rem/1.25 Georgia,serif;margin:8px 0}
+#angket h2{font:700 1.15rem Georgia,serif;color:var(--acc);margin:0 0 8px}
+#angket h3{font-size:1rem;margin:20px 0 4px}
+#angket .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin:12px 0}
+#angket fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0;min-width:0}
+#angket legend{float:left;width:100%;font-weight:600;margin-bottom:8px;padding:0}
+#angket legend+*{clear:both}
+#angket label.opt{display:flex;gap:10px;align-items:flex-start;padding:7px 4px;cursor:pointer}
+#angket input[type=radio],#angket input[type=checkbox]{width:18px;height:18px;margin:3px 0 0;accent-color:var(--acc);flex:none}
+#angket input[type=text],#angket input[type=number],#angket textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+#angket textarea{min-height:110px;resize:vertical}
+#angket .scale{display:flex;flex-wrap:wrap;gap:6px}
+#angket .scale label{flex:1 1 100px;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;cursor:pointer;font-size:.85rem}
+#angket .scale input{display:block;margin:0 auto 4px}
+#angket button{font:inherit;font-weight:600;padding:11px 20px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer}
+#angket button.sec{background:transparent;color:var(--acc)}
+#angket .nav{display:flex;justify-content:space-between;gap:8px;margin:16px 0}
+#angket .bar{height:6px;background:var(--line);border-radius:3px}
+#angket .bar i{display:block;height:100%;background:var(--acc);border-radius:3px;width:0}
+#angket .err{outline:2px solid #b3261e;outline-offset:4px;border-radius:4px}
+#angket .msg{color:#b3261e;font-weight:600}
+#angket .stim{background:#fbf7ee;border-left:4px solid var(--acc);padding:12px 14px;white-space:pre-wrap}
+#angket .meta,#angket .mute{color:var(--mute);font-size:.9rem}
+</style>
+</head>
+<body>
+<main id="angket">
+<h1>Asesmen Sejarah Lokal Tulungagung</h1>
+<p class="mute">Untuk peserta didik SMA/MA/SMK sederajat di Kabupaten Tulungagung</p>
+<div class="bar" aria-hidden="true"><i id="prog"></i></div>
+<form id="f" novalidate></form>
+<p class="msg" id="msg" role="alert"></p>
+<div class="nav"><button type="button" class="sec" id="prev">Kembali</button><button type="button" id="next">Lanjut</button></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+/* ============ PENGATURAN PENELITI: isi bagian ini ============ */
+const CONFIG = {ENDPOINT: SHARED.ENDPOINT, STIMULUS: SHARED.STIMULUS, PAKET: "B"};
+/* ============ AKHIR PENGATURAN ============ */
+
+const S5=[["5","Sangat Sesuai"],["4","Sesuai"],["3","Cukup Sesuai"],["2","Kurang Sesuai"],["1","Tidak Sesuai"]];
+const S4=[["4","Sangat mampu"],["3","Mampu"],["2","Kurang mampu"],["1","Tidak mampu"]];
+const SETUJU=["Sangat setuju","Setuju","Kurang setuju","Tidak setuju"];
+const t=(id,q,o={})=>({id,q,type:"text",...o});
+const a=(id,q)=>({id,q,type:"area"});
+const r=(id,q,opts,o={})=>({id,q,type:"radio",opts,...o});
+const c=(id,q,opts,o={})=>({id,q,type:"check",opts,...o});
+const scale=(p,sc,list)=>list.map((q,i)=>({id:p+(i+1),q,type:"scale",sc}));
+
+const pages=[
+{title:"Petunjuk dan Persetujuan", intro:`Bagian utama berupa tes uraian berdasarkan sumber yang disediakan.
+Gunakan informasi dari sumber, alasan, dan bukti yang relevan. Yang dinilai adalah mutu penalaran, bukan panjang jawaban.
+Tulis kode responden yang SAMA dengan pada angket pertama.`,
+ items:[c("setuju","Persetujuan",["Saya bersedia mengisi instrumen ini secara sukarela."])]},
+
+{title:"Identitas", items:[t("A1","Kode responden"), t("A2","Nama sekolah"), t("A4","Kelas")]}
+];
+
+const HQ=[
+ ["Identifikasi dan Evaluasi Sumber",[
+  "Siapa yang menyampaikan atau menghasilkan informasi dalam sumber tersebut? Informasi apa yang dapat Anda gunakan untuk mengenali asal-usul sumber?",
+  "Menurut Anda, apa kekuatan dan keterbatasan sumber tersebut untuk mempelajari sejarah objek yang dibahas? Jelaskan berdasarkan identitas atau karakter sumber."]],
+ ["Kontekstualisasi",[
+  "Berdasarkan informasi dalam sumber, apa yang dapat Anda pahami mengenai kondisi masyarakat, tempat, atau lingkungan yang berkaitan dengan cerita tersebut?",
+  "Informasi konteks apa yang masih perlu diketahui agar cerita tersebut dapat dipahami sesuai waktu dan keadaan ketika peristiwa atau tradisi berkembang?"]],
+ ["Perbandingan Sumber",[
+  "Jika cerita masyarakat berbeda dengan dokumen tertulis atau sumber lain, langkah apa yang akan Anda lakukan untuk memeriksa perbedaan tersebut?",
+  "Sebutkan minimal dua sumber pembanding yang relevan untuk memeriksa informasi dalam cerita tersebut. Jelaskan alasan pemilihannya."]],
+ ["Hubungan, Sebab-Akibat, dan Perubahan",[
+  "Berdasarkan sumber yang tersedia, faktor apa saja yang mungkin berkaitan dengan munculnya atau berkembangnya objek folklore tersebut? Jelaskan hubungan antarfaktor dengan bukti yang tersedia.",
+  "Apa kemungkinan sebab dan konsekuensi dari peristiwa atau perkembangan yang diceritakan? Bedakan faktor yang didukung sumber dengan dugaan yang masih perlu diuji.",
+  "Apa yang berubah dan apa yang tetap bertahan dalam kehidupan masyarakat atau tradisi tersebut dari masa lalu hingga sekarang? Sebutkan dasar informasi Anda."]],
+ ["Interpretasi dan Argumentasi",[
+  "Buatlah kesimpulan sementara mengenai makna sejarah objek folklore tersebut. Gunakan sekurang-kurangnya dua informasi atau bukti dari sumber yang tersedia dan jelaskan keterbatasan kesimpulan Anda."]]
+];
+
+/* sessionStorage: aman untuk komputer sekolah karena hilang saat tab ditutup */
+const store={get(){try{return JSON.parse(sessionStorage.getItem("angket2B"))||{}}catch(e){return{}}},
+             set(v){try{sessionStorage.setItem("angket2B",JSON.stringify(v))}catch(e){}}};
+const state=store.get();
+const data=state.data||{};
+if(!state.paket) state.paket = CONFIG.PAKET==="acak" ? [Math.random()<.5?"A":"B"] : CONFIG.PAKET==="keduanya" ? ["A","B"] : [CONFIG.PAKET];
+if(!state.mulai) state.mulai=new Date().toISOString();
+
+state.paket.forEach(p=>{
+  let n=0, items=[];
+  HQ.forEach(([h,qs])=>{items.push({h});qs.forEach(q=>items.push(a(`${p}_H${++n}`,q)))});
+  pages.push({title:"H. "+CONFIG.STIMULUS[p].judul, stim:p, items,
+    intro:"Bacalah sumber di bawah ini. Gunakan informasi dari sumber, alasan, dan bukti yang relevan dalam jawaban Anda."});
+});
+const firstH=pages.findIndex(p=>p.stim);
+
+pages.push(
+{title:"I. Refleksi dan Identitas Budaya", items:[
+ r("I1","Apakah Anda tertarik mempelajari sejarah lokal melalui cerita rakyat, tradisi lisan, dan kesenian daerah?",["Sangat tertarik","Tertarik","Kurang tertarik","Tidak tertarik"]),
+ r("I2","Menurut Anda, apakah mempelajari folklore dapat membantu memahami identitas dan kebudayaan masyarakat Tulungagung?",SETUJU),
+ c("I3","Bentuk kegiatan apa yang dapat membantu Anda memahami sejarah lokal? (Boleh lebih dari satu.)",["Membaca dan menganalisis cerita rakyat","Membandingkan sumber sejarah","Wawancara tokoh masyarakat/pelaku budaya","Pengamatan objek sejarah dan budaya","Mengkaji foto, arsip, atau video","Kombinasi beberapa kegiatan"]),
+ a("I4","Apa kesulitan yang Anda alami ketika mempelajari sejarah lokal?"),
+ a("I5","Mengapa cerita rakyat dan tradisi lisan perlu atau tidak perlu dipelajari dalam pembelajaran sejarah?")]});
+
+if(CONFIG.PAKET==="A") pages.pop();  // refleksi hanya di sesi terakhir
+
+const $=id=>document.getElementById(id);
+const form=$("f");
+let cur=Math.min(state.cur||0,pages.length-1);
+
+function el(tag,props={},...kids){const e=document.createElement(tag);Object.assign(e,props);e.append(...kids);return e}
+function save(){state.data=data;state.cur=cur;store.set(state)}
+
+function field(it){
+  if(it.h) return el("h3",{textContent:it.h});
+  const fs=el("fieldset",{id:"q_"+it.id});
+  fs.append(el("legend",{textContent:it.q}));
+  if(it.type==="text"||it.type==="area"){
+    const i=el(it.type==="area"?"textarea":"input",{value:data[it.id]||""});
+    if(it.type==="text"){i.type=it.num?"number":"text"; if(it.num){i.min=10;i.max=30}}
+    i.setAttribute("aria-label",it.q);
+    i.oninput=()=>{data[it.id]=i.value;save()};
+    fs.append(i); return fs;
+  }
+  const multi=it.type==="check";
+  const opts=it.type==="scale"?it.sc:it.opts.map(o=>[o,o]);
+  const box=el("div",{className:it.type==="scale"?"scale":""});
+  opts.forEach(([v,text])=>{
+    const i=el("input",{type:multi?"checkbox":"radio",name:it.id,value:v});
+    i.checked=multi?(data[it.id]||[]).includes(v):data[it.id]===v;
+    i.onchange=()=>{
+      if(multi){
+        if(it.exclusive&&i.checked){
+          box.querySelectorAll("input").forEach(x=>{if(x!==i&&(v===it.exclusive||x.value===it.exclusive))x.checked=false});
+        }
+        data[it.id]=[...box.querySelectorAll("input:checked")].map(x=>x.value);
+      } else data[it.id]=v;
+      save();
+    };
+    box.append(el("label",{className:it.type==="scale"?"":"opt"},i,el("span",{textContent:text})));
+  });
+  fs.append(box);
+  if(it.other){
+    const o=el("input",{type:"text",placeholder:"Jika memilih Lainnya, tuliskan di sini",value:data[it.id+"_lain"]||""});
+    o.oninput=()=>{data[it.id+"_lain"]=o.value;save()};
+    fs.append(o);
+  }
+  return fs;
+}
+
+function render(){
+  const p=pages[cur]; form.replaceChildren(); $("msg").textContent="";
+  const card=el("div",{className:"card"},el("h2",{textContent:p.title}));
+  if(p.intro) p.intro.split("\n").forEach(x=>card.append(el("p",{textContent:x})));
+  if(p.stim){
+    const s=CONFIG.STIMULUS[p.stim];
+    [["Kode sumber",s.kode],["Jenis sumber",s.jenis],["Penutur/pembuat",s.penutur],["Tanggal dan tempat perolehan",s.perolehan],["Sumber pembanding",s.pembanding]]
+      .forEach(([k,v])=>card.append(el("div",{className:"meta",textContent:`${k}: ${v||"[belum diisi peneliti]"}`})));
+    card.append(el("div",{className:"stim",textContent:s.teks||"[STIMULUS BELUM DIISI PENELITI]"}));
+  }
+  p.items.forEach(it=>card.append(field(it)));
+  form.append(card);
+  /* setelah stimulus tampil, bagian sebelumnya dikunci */
+  $("prev").disabled = cur===0 || cur===firstH || (state.maxPage>=firstH && cur<=firstH);
+  $("prev").style.visibility=$("prev").disabled?"hidden":"visible";
+  $("next").textContent=cur===pages.length-1?"Kirim Jawaban":"Lanjut";
+  $("prog").style.width=(cur/(pages.length-1)*100)+"%";
+}
+
+function validate(){
+  let first=null;
+  pages[cur].items.forEach(it=>{
+    if(it.h) return;
+    const v=data[it.id], fs=$("q_"+it.id);
+    let empty=!v||!String(v).trim();
+    if(it.other&&v==="Lainnya"&&!(data[it.id+"_lain"]||"").trim()) empty=true;
+    fs.classList.toggle("err",empty);
+    if(empty&&!first) first=fs;
+  });
+  if(first){
+    $("msg").textContent="Masih ada pertanyaan yang belum dijawab. Jika tidak tahu, tulis \"tidak tahu\".";
+    first.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+  return !first;
+}
+
+function download(payload){
+  const u=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  el("a",{href:u,download:`angket-${(data.A1||"responden").replace(/[^\w-]/g,"_")}.json`}).click();
+}
+
+async function submit(){
+  const payload={instrumen:"angket2",sesi:"B",mulai:state.mulai,selesai:new Date().toISOString(),paket:state.paket.join("+")};
+  Object.entries(data).forEach(([k,v])=>payload[k]=Array.isArray(v)?v.join("; "):v);
+  $("next").disabled=true; $("msg").textContent="Mengirim...";
+  let ok=false;
+  if(CONFIG.ENDPOINT){
+    try{
+      const res=await fetch(CONFIG.ENDPOINT,{method:"POST",body:JSON.stringify(payload)});
+      ok=(await res.json()).ok===true;
+    }catch(e){}
+  }
+  if(ok){
+    try{sessionStorage.removeItem("angket2B")}catch(e){}
+    form.replaceChildren(el("div",{className:"card"},el("h2",{textContent:"Terima kasih"}),el("p",{textContent:"Jawaban Anda sudah tersimpan."})));
+    $("msg").textContent=""; $("next").style.display="none"; $("prev").style.visibility="hidden"; $("prog").style.width="100%";
+  }else{
+    download(payload); $("next").disabled=false;
+    $("msg").textContent="Jawaban BELUM terkirim ke server. Salinannya sudah diunduh; serahkan file itu kepada peneliti.";
+  }
+}
+
+$("next").onclick=()=>{
+  if(!validate()) return;
+  if(cur===pages.length-1) return submit();
+  if(cur+1===firstH && !confirm("Setelah membuka sumber bacaan, Anda tidak bisa kembali ke bagian sebelumnya. Lanjutkan?")) return;
+  cur++; state.maxPage=Math.max(state.maxPage||0,cur); save(); render(); scrollTo(0,0);
+};
+$("prev").onclick=()=>{cur--;save();render();scrollTo(0,0)};
+form.onsubmit=e=>e.preventDefault();
+render();
+</script>
+</body>
+</html>

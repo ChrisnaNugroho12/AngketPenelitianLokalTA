@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Unduh Hasil Angket</title><style>body{margin:0;background:#f6f3ec;color:#24201b;font:16px/1.55 system-ui,sans-serif}main{max-width:620px;margin:0 auto;padding:24px 16px}h1{font:700 1.4rem Georgia,serif}a.btn,button{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:13px;border-radius:8px;border:1px solid #8a3b1e;background:#8a3b1e;color:#fff;font:600 1rem system-ui;text-align:center;text-decoration:none;cursor:pointer}button:disabled{opacity:.45}input{width:100%;box-sizing:border-box;padding:11px;font:inherit;border:1px solid #ddd5c8;border-radius:8px}</style></head><body><main>
+<h1>Unduh Hasil (Administrator)</h1>
+<form id="f"><input type="password" id="pw" placeholder="Kata sandi administrator" autocomplete="current-password" required>
+<button>Masuk</button></form>
+<p id="msg" role="status"></p>
+<div id="dl" hidden>
+<button data-k="angket1">Unduh Angket 1 (CSV)</button>
+<button data-k="angket2">Unduh Angket 2 (CSV)</button>
+<button data-k="gabungan">Unduh rekap regresi X1, X2, Y (CSV)</button>
+</div>
+<script src="config.js"></script>
+<script>
+let hasil=null;
+const $=id=>document.getElementById(id);
+$("f").onsubmit=async e=>{
+  e.preventDefault(); $("dl").hidden=true; hasil=null;
+  if(!SHARED.ENDPOINT){$("msg").textContent="ENDPOINT di config.js belum diisi.";return}
+  $("msg").textContent="Memeriksa...";
+  try{
+    const r=await (await fetch(SHARED.ENDPOINT,{method:"POST",body:JSON.stringify({action:"admin",password:$("pw").value})})).json();
+    if(!r.ok){$("msg").textContent=r.error;return}
+    hasil=r; $("pw").value=""; $("dl").hidden=false;
+    $("msg").textContent="Angket 1: "+r.angket1.length+" kiriman. Angket 2: "+r.angket2.length+" kiriman.";
+  }catch(x){$("msg").textContent="Server tidak dapat dihubungi."}
+};
+const kode=v=>String(v||"").trim().toUpperCase();
+function rekap(){
+  const m=new Map();
+  const get=k=>{if(!m.has(k))m.set(k,{kode:k,sekolah:"",X1_total:"",X1_nilai:"",X2_total:"",X2_nilai:"",sesi_A:"belum",sesi_B:"belum",Y_sesi_A:"",Y_sesi_B:"",Y_rata:""});return m.get(k)};
+  const jumlah=(d,p,n)=>{let t=0;for(let i=1;i<=n;i++){const v=Number(d[p+i]);if(!v)return "";t+=v}return t};
+  const nilai=(t,n)=>t===""?"":Math.round((t-n)/(3*n)*10000)/100;
+  hasil.angket1.forEach(d=>{const o=get(kode(d.A1));o.sekolah=d.A2;o.X1_total=jumlah(d,"F",6);o.X1_nilai=nilai(o.X1_total,6);o.X2_total=jumlah(d,"G",7);o.X2_nilai=nilai(o.X2_total,7)});
+  hasil.angket2.forEach(d=>{const o=get(kode(d.A1));o.sekolah=o.sekolah||d.A2;o["sesi_"+d.sesi]="sudah"});
+  return [...m.values()];
+}
+function csv(rows){
+  const head=[...new Set(rows.flatMap(Object.keys))];
+  const cell=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  return "\ufeff"+[head,...rows.map(r=>head.map(k=>r[k]))].map(r=>r.map(cell).join(",")).join("\r\n");
+}
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.k, rows=k==="gabungan"?rekap():hasil[k];
+  if(!rows.length){$("msg").textContent="Belum ada data.";return}
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv(rows)],{type:"text/csv"}));
+  a.download=k+".csv"; a.click();
+});
+</script></main></body></html>
